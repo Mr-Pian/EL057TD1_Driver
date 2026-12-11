@@ -1,0 +1,5 @@
+DIE_Size
+Length:17.67
+Width: 1.61
+Type
+UC8159C(Huge Possibility)

@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+set(IDF_TARGET esp32c5 CACHE STRING "Target for the reference board")
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+idf_build_set_property(MINIMAL_BUILD ON)
+project(el057td1_demo)

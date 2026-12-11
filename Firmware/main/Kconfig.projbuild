@@ -1,0 +1,12 @@
+menu "EL057TD1 screen demonstration"
+choice EL057_DEMO
+    prompt "On-board test"
+    default EL057_DEMO_PHOTOS
+    config EL057_DEMO_PHOTOS
+        bool "Display-only screen self-test (no touch wiring required)"
+    config EL057_DEMO_INKPAD
+        bool "Touch handwriting pad (one finger draws, two fingers clear)"
+    config EL057_DEMO_CALIBRATE
+        bool "Five-point touch calibration and two-contact cursor"
+endchoice
+endmenu

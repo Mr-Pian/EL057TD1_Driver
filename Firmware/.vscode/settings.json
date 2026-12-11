@@ -1,0 +1,12 @@
+{
+    "idf.buildPath": "build-vscode",
+    "idf.currentSetup": "/opt/esp-idf",
+    "clangd.path": "/home/mambo/.espressif/tools/esp-clang/esp-20.1.1_20250829/esp-clang/bin/clangd",
+    "clangd.arguments": [
+      "--background-index",
+      "--query-driver=**",
+      "--compile-commands-dir=/home/mambo/Project/Arm_Mcu_Projects/Efr32BG22/GRUB-Friendly-Starting-up-System/Firmware/ESP32_C5_EL057TD1_Driver/build-vscode"
+    ],
+    "idf.flashType": "UART",
+    "idf.port": "/dev/ttyACM0"
+}
