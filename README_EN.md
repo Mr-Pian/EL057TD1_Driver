@@ -68,6 +68,35 @@ Eight test points expose the boost circuit (`TP1` RESE, `TP2` GDR), the gate sup
 
 To inspect the board in EasyEDA Pro, keep the entire project directory together and open [Elink_Test_Board.eprj3](Hardware/Elink_Test_Board/Elink_Test_Board.eprj3). The directory includes the [schematic](Hardware/Elink_Test_Board/sch/Schematic1/P1.esch2) and [PCB layout](Hardware/Elink_Test_Board/pcb/PCB1.epcb2).
 
+## LUT design and volt-second balance
+
+A waveform lookup table (LUT) divides each pixel update into phases such as erase, activation, write, and hold. The controller outputs source-drive states frame by frame. In this repository's waveform notes, `H` and `L` denote positive and negative pixel-drive levels, while `0` means that the scan applies no effective drive. The sequence and frame count depend on the refresh mode: monochrome full refresh pairs erase and write pulses with bipolar activation; 16-gray full refresh first establishes a white background, then performs erase, activation, and target-gray writing; partial refresh selects a transition waveform from the old and target pixel values and holds unchanged areas.
+
+LUT design must account for the **net volt-seconds** applied to each pixel over a complete update path. Using the effective voltage difference across the panel:
+
+<p align="center"><strong>J = Σ (V<sub>effective,i</sub> × Δt<sub>i</sub>)</strong></p>
+
+Here, `V_effective` is the effective voltage across the electrophoretic pixel after accounting for VCOM, and `Δt` is the duration of that drive state. Positive and negative drive contribute with opposite signs; a zero-drive frame contributes zero. A repeatable complete update loop should have zero net volt-seconds to prevent DC bias from accumulating over repeated refreshes. For monochrome partial refresh, white-to-black and black-to-white transitions should have equal and opposite net volt-seconds, while black-to-black and white-to-white should each sum to zero. Grayscale waveforms must include the erase, activation, write, and hold phases in the calculation. An individual pixel transition may have non-zero net volt-seconds; the goal is balance over the complete path that can be repeated.
+
+For the sample panel's T6 temperature band (24 °C ≤ temperature < 30 °C), the B-group monochrome full-refresh waveform runs at 100 Hz for 69 frames. Writing black uses `L16 → (H3 L3)×6 → H16 → 0×1`; writing white swaps the positive and negative drive states. Each target therefore has 34 positive-drive scans, 34 negative-drive scans, and one zero-drive scan, for a nominal refresh time of 690 ms. The 16-gray full-refresh waveform uses the same 69-frame timing base. Under the nominal ±15 V model with label-specified VCOM compensation, each intermediate gray level has 32 H frames, 32 L frames, and 5 zero-drive frames per pixel; the black and white endpoints each have 34 H frames, 34 L frames, and one zero-drive frame. The nominal net volt-seconds are therefore zero for every level. This balance is a design calculation from nominal voltages and LUT timing, not a measured voltage integral at every pixel in the panel.
+
+<table width="100%">
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="Figures/T6-BW-activation.png"><img src="Figures/T6-BW-activation.png" width="100%" height="340" style="object-fit:contain" alt="T6 monochrome full-refresh waveforms and cumulative volt-seconds"></a><br>
+      <strong>T6 monochrome full refresh</strong><br>
+      Original A-group and finalized B-group waveforms, with cumulative volt-seconds below.
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="Figures/T6-gray16-full-sequence.png"><img src="Figures/T6-gray16-full-sequence.png" width="100%" height="340" style="object-fit:contain" alt="T6 16-gray full-refresh phases and cumulative volt-seconds for G1 and G8"></a><br>
+      <strong>T6 16-gray full refresh</strong><br>
+      Erase, activation, and write timing for each gray level, with cumulative volt-seconds for G1 and G8.
+    </td>
+  </tr>
+</table>
+
+Volt-second balance constrains the electrical drive history; by itself, it cannot predict optical behavior or guarantee that ghosting will not occur. See the [ghosting observations in the Chinese README](README.md#关于同一区域重复显示的残影问题), the [monochrome waveform notes](Reverse_Engineering/Eink显示驱动.md#t6-黑白全刷定版-2026-11-30), and the [16-gray full-refresh design notes](Reverse_Engineering/T6-16灰全刷设计.md) for observations and calculation details.
+
 ## Run the ESP32-C5 example
 
 Check the crystal frequency and the VCOM value printed on your panel before powering it up. The default 24 MHz pixel clock requires a 48 MHz crystal. For a 40 MHz crystal, set `cfg.pixel_hz = 10000000;` before calling `el057_esp_open()`. See [wiring and configuration](Firmware/README.md#接线与配置) for details in Chinese. In VS Code, open `Firmware/` as the project folder.

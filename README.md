@@ -69,7 +69,33 @@
 用嘉立创 EDA 专业版打开 [Elink_Test_Board.eprj3](Hardware/Elink_Test_Board/Elink_Test_Board.eprj3) 时，请保留整个工程目录，其中包含[原理图](Hardware/Elink_Test_Board/sch/Schematic1/P1.esch2)和 [PCB 布局](Hardware/Elink_Test_Board/pcb/PCB1.epcb2)。
 
 ## LUT设计标准
-(TODO) 主要描述设计结构和电伏秒守恒
+
+波形查找表（LUT）把每次像素更新拆成擦除、激活、写入和保持等阶段。控制器按扫描帧依次输出源极驱动状态；在本仓库的波形记录中，`H`、`L` 分别表示选择正、负驱动电平，`0` 表示该扫描不向像素施加有效驱动。具体阶段和帧数取决于刷新模式：黑白全刷使用成对的擦除与写入脉冲，中间穿插双极激活；十六灰全刷在统一白底上分别执行擦除、激活和目标灰阶写入；局刷则根据旧像素和目标像素选择对应转场波形，并为未变化区域安排保持动作。
+
+LUT 的设计需要核算每个像素在一次完整更新路径上的**净伏秒**。按面板两侧的有效电压差计算：
+
+<p align="center"><strong>J = Σ (V<sub>effective,i</sub> × Δt<sub>i</sub>)</strong></p>
+
+其中 `V_effective` 是电泳像素两端的有效电压，已经考虑 VCOM；`Δt` 是该驱动状态持续的时间。正、负驱动的贡献符号相反，零驱动贡献为零。对会重复执行的完整更新闭环，设计目标是净伏秒为零，避免同一像素的直流偏置随刷新次数累积。黑白局刷还应满足：白→黑与黑→白的净伏秒互为相反数，黑→黑与白→白各自为零；灰阶波形则要把擦除、激活、写入和保持阶段一并计入。单次像素转场可以有非零净伏秒，关键是可重复的完整路径能够平衡。
+
+以样屏 T6 温区（24 °C ≤ 温度 < 30 °C）的黑白全刷为例，B 组波形在 100 Hz 下共 69 帧：写黑为 `L16 → (H3 L3)×6 → H16 → 0×1`，写白为其正负驱动互换。两种目标各包含 34 个正驱动扫描、34 个负驱动扫描和 1 个零驱动扫描，单次名义刷新时间为 690 ms。十六灰全刷沿用同一 69 帧时基；在按标签 VCOM 补偿的 ±15 V 标称模型中，中间灰每像素有 32 个 H、32 个 L 和 5 个零驱动帧，黑白端点各有 34 个 H、34 个 L 和 1 个零驱动帧，因此各档的名义净伏秒为零。这里的“守恒”是基于标称电压和 LUT 时序的设计核算，并非对屏内每个像素的电压积分实测。
+
+<table width="100%">
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="Figures/T6-BW-activation.png"><img src="Figures/T6-BW-activation.png" width="100%" height="340" style="object-fit:contain" alt="T6 黑白全刷 A、B 波形及累计伏秒对比"></a><br>
+      <strong>T6 黑白全刷</strong><br>
+      A 组原厂波形与 B 组定版波形；下方曲线展示累计伏秒的变化。
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="Figures/T6-gray16-full-sequence.png"><img src="Figures/T6-gray16-full-sequence.png" width="100%" height="340" style="object-fit:contain" alt="T6 十六灰全刷各阶段及 G1、G8 累计伏秒曲线"></a><br>
+      <strong>T6 十六灰全刷</strong><br>
+      各灰阶的擦除、激活、写入时序，以及 G1、G8 的累计伏秒示意。
+    </td>
+  </tr>
+</table>
+
+伏秒配平用于约束电气驱动历史，不能单独预测墨水的光学表现，也不能保证画面不会出现残影。关于同一区域长时间重复刷新后的观察记录，见下方[残影问题](#关于同一区域重复显示的残影问题)；设计说明和计算细节见[黑白波形记录](Reverse_Engineering/Eink显示驱动.md#t6-黑白全刷定版-2026-11-30)及[十六灰全刷设计](Reverse_Engineering/T6-16灰全刷设计.md)。
 
 ## 一些发现
 ### 关于极限刷新率的探索
